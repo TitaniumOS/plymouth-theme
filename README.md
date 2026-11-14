@@ -1,6 +1,6 @@
 # Cutefish Plymouth Theme
 
-Cutefishos boot background
+The Cutefish boot splash (Plymouth) and boot menu (GRUB) themes.
 
 ## License
 
