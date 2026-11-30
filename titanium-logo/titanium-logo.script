@@ -1,7 +1,30 @@
 /*
+    Titanium boot splash — the Plymouth script theme.
 
-    Copyright (C) 2016 Uri herrera <uri_herrera@nitrux.in>
-    Copyright (C) 2013 Frédéric Gaudet <fred@linuxmint.com>
+    The design is the Titanium wordmark: an Inter ExtraLight "TITANIUM"
+    with a metallic silver gradient that fades in from a blur while its
+    letter-spacing settles, above an indeterminate loading indicator near
+    the bottom of the screen. The wordmark introduction plays once; the
+    settled wordmark and the continuously sliding indicator remain until
+    the graphical environment takes over.
+
+    The introduction is a pre-rendered frame sequence (wordmark/*.png,
+    30 fps, tightly cropped, transparent); the loading indicator is drawn
+    natively: the track and sweep images move with the original CSS easing
+    (cubic-bezier(.45,0,.2,1)), baked into the table below because the
+    script language has no bezier solver. The overflow the HTML hides with
+    overflow:hidden is reproduced with two background-colored cover
+    sprites. Everything scales from the 1920x1080 design by the display
+    height.
+
+    The password dialog of an encrypted boot is kept, with the same
+    behaviour as the classic script themes.
+
+    Copyright (C) 2026 The Titanium Project.
+    Adapted from the Cutefish boot theme, which is
+    Copyright (C) 2016 Uri Herrera <uri_herrera@nitrux.in>
+    Copyright (C) 2013 Frederic Gaudet <fred.linuxmint@gmail.com>
+    and licensed under the GNU General Public License, version 2 or later.
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -12,152 +35,261 @@
     but WITHOUT ANY WARRANTY; without even the implied warranty of
     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
     GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with this program; if not, write to the Free Software
-    Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA
-    02111-1307, USA.
-
-    Based on the script written by:
-                Charlie Brej   <cbrej@cs.man.ac.uk>
-                
 */
 
-/*Colors (RGB) are represented in the following way
-    
-   Where RGB color code is expressed in percentage, i.e., 35, 35, 35 is equal to 0.035 
+# ------------------------------------------- design constants (1920x1080)
 
-*/
+design_width = 1920;
+design_height = 1080;
 
-logo.image = Image("logo.png");
-Window.SetBackgroundTopColor (0.035, 0.035, 0.035);     
-Window.SetBackgroundBottomColor (0.035, 0.035, 0.035);
-logo.sprite = Sprite(logo.image);
-logo.sprite.SetX (Window.GetWidth()  / 2 - logo.image.GetWidth()  / 2);
-logo.sprite.SetY (Window.GetHeight() / 2 - logo.image.GetHeight() / 2);
-logo.sprite.SetOpacity (1);
-logo.sprite.SetZ (10000);
+word_delay = 0.50;         # the introduction starts
+word_frames = 52;         # at 30 fps
+word_frame_time = 0.03333;
 
+bar_delay = 1.80;           # the indicator fades in
+fade_duration = 1.00;
+slide_duration = 1.90;
 
-fun refresh (){
-  
+bar_width = 220.0;
+bar_height = 3.0;
+bar_bottom = 130.0;
+sweep_width = 88.0;
+
+background_r = 0.02745;
+background_g = 0.03137;
+background_b = 0.03922;
+
+# ------------------------------------------- helpers (the language has no Math.Min or Math.Max)
+
+fun clamp (value, low, high)
+{
+  if (value < low) return low;
+  if (value > high) return high;
+  return value;
+}
+
+# A baked cubic-bezier easing table with ease_n samples, sampled linearly
+# in time; table[i] is the eased progress at i/(ease_n-1). Interpolation
+# between two samples is linear, which a 65-sample table of these curves
+# makes indistinguishable from the exact solution.
+ease_n = 65;
+ease_fade = [0.0000, 0.0075, 0.0174, 0.0301, 0.0456, 0.0640, 0.0854, 0.1097, 0.1369, 0.1666, 0.1984, 0.2320, 0.2669, 0.3024, 0.3381, 0.3736, 0.4085, 0.4425, 0.4754, 0.5071, 0.5375, 0.5665, 0.5941, 0.6204, 0.6453, 0.6690, 0.6914, 0.7125, 0.7326, 0.7516, 0.7695, 0.7864, 0.8024, 0.8175, 0.8317, 0.8452, 0.8578, 0.8697, 0.8809, 0.8915, 0.9014, 0.9106, 0.9193, 0.9275, 0.9351, 0.9421, 0.9487, 0.9548, 0.9605, 0.9657, 0.9704, 0.9748, 0.9788, 0.9824, 0.9856, 0.9884, 0.9910, 0.9932, 0.9950, 0.9966, 0.9978, 0.9988, 0.9995, 0.9999, 1.0000];
+ease_slide = [0.0000, 0.0004, 0.0017, 0.0040, 0.0073, 0.0117, 0.0175, 0.0246, 0.0334, 0.0439, 0.0564, 0.0711, 0.0883, 0.1082, 0.1313, 0.1577, 0.1877, 0.2214, 0.2587, 0.2992, 0.3421, 0.3865, 0.4310, 0.4746, 0.5165, 0.5560, 0.5930, 0.6272, 0.6588, 0.6880, 0.7148, 0.7395, 0.7623, 0.7832, 0.8025, 0.8203, 0.8368, 0.8520, 0.8660, 0.8790, 0.8909, 0.9020, 0.9122, 0.9217, 0.9303, 0.9383, 0.9457, 0.9525, 0.9586, 0.9643, 0.9694, 0.9741, 0.9783, 0.9820, 0.9854, 0.9883, 0.9909, 0.9931, 0.9950, 0.9966, 0.9979, 0.9988, 0.9995, 0.9999, 1.0000];
+
+fun table_lookup (table, t)
+{
+  t = clamp (t, 0, 1);
+  x = t * (ease_n - 1);
+  i = Math.Int (x);
+  if (i >= ease_n - 1) return table[ease_n - 1];
+  return table[i] + (table[i + 1] - table[i]) * (x - i);
+}
+
+# ------------------------------------------- stage
+
+Window.SetBackgroundTopColor (background_r, background_g, background_b);
+Window.SetBackgroundBottomColor (background_r, background_g, background_b);
+
+screen_width = Window.GetWidth ();
+screen_height = Window.GetHeight ();
+scale = screen_height / design_height;
+
+# ------------------------------------------- the wordmark
+
+word_sprite = Sprite ();
+word_sprite.SetPosition (0, 0, 10);
+word_sprite.SetOpacity (0);
+
+word_frame_w = 487;
+word_frame_h = 112;
+word_scaled_w = word_frame_w * scale;
+word_scaled_h = word_frame_h * scale;
+word_x = (screen_width - word_scaled_w) / 2;
+word_y = (screen_height - word_scaled_h) / 2;
+
+word_current = -1;
+word_image_cache = [];
+
+fun word_frame_image (index)
+{
+  cached = word_image_cache[index];
+  if (cached) return cached;
+  image = Image ("wordmark/word-" + index + ".png").Scale (word_scaled_w, word_scaled_h);
+  word_image_cache[index] = image;
+  return image;
+}
+
+# ------------------------------------------- the loading indicator
+
+track_image = Image ("track.png").Scale (bar_width * scale, bar_height * scale);
+sweep_image = Image ("sweep.png").Scale (sweep_width * scale, bar_height * scale);
+cover_image = Image ("cover.png");
+
+track_sprite = Sprite (track_image);
+sweep_sprite = Sprite (sweep_image);
+cover_left = Sprite (cover_image);
+cover_right = Sprite (cover_image);
+
+bar_x = (screen_width - bar_width * scale) / 2;
+bar_y = screen_height - bar_bottom * scale - bar_height * scale;
+
+track_sprite.SetPosition (bar_x, bar_y, 1);
+sweep_sprite.SetPosition (bar_x, bar_y, 2);
+cover_left.SetImage (cover_image.Scale (sweep_width * scale + 12 * scale, bar_height * scale + 4 * scale));
+cover_left.SetPosition (bar_x - sweep_width * scale - 12 * scale, bar_y - 2 * scale, 3);
+cover_right.SetImage (cover_image.Scale (sweep_width * scale + 12 * scale, bar_height * scale + 4 * scale));
+cover_right.SetPosition (bar_x + bar_width * scale, bar_y - 2 * scale, 3);
+
+track_sprite.SetOpacity (0);
+sweep_sprite.SetOpacity (0);
+cover_left.SetOpacity (0);
+cover_right.SetOpacity (0);
+
+# The sweep travels from fully left of the track to fully right of it,
+# exactly the HTML's translateX(-100%) to translateX(250%) of the 40%
+# wide segment: its left edge goes from -sweep_width to +bar_width.
+fun sweep_left (slide_t)
+{
+  p = table_lookup (ease_slide, slide_t / slide_duration);
+  return -sweep_width + p * (bar_width + sweep_width);
+}
+
+# ------------------------------------------- the frame loop
+
+Plymouth.SetRefreshRate (50);
+ticks = 0;
+
+fun refresh ()
+{
+  ticks = ticks + 1;
+  time = ticks / 50.0;
+
+  # The wordmark: nothing before its delay, the frame sequence through the
+  # introduction, the settled frame for the rest of the boot.
+  if (time >= word_delay)
+    {
+      frame = Math.Int ((time - word_delay) / word_frame_time);
+      if (frame > word_frames - 1) frame = word_frames - 1;
+      if (frame != word_current)
+        {
+          word_current = frame;
+          word_sprite.SetImage (word_frame_image (frame));
+        }
+      word_sprite.SetOpacity (1);
+    }
+
+  # The indicator: fades in after its delay, then slides forever.
+  if (time >= bar_delay)
+    {
+      fade = 1;
+      if (time < bar_delay + fade_duration)
+        fade = table_lookup (ease_fade, (time - bar_delay) / fade_duration);
+      track_sprite.SetOpacity (fade);
+      sweep_sprite.SetOpacity (fade);
+      cover_left.SetOpacity (fade);
+      cover_right.SetOpacity (fade);
+
+      slide_t = time - bar_delay;
+      slide_t = slide_t - Math.Int (slide_t / slide_duration) * slide_duration;
+      sweep_sprite.SetX (bar_x + sweep_left (slide_t) * scale);
+    }
 }
 
 Plymouth.SetRefreshFunction (refresh);
 
-
-
-
-#----------------------------------------- Dialogue --------------------------------
+# ------------------------------------------- dialogue (an encrypted boot's password prompt)
 
 status = "normal";
 
-fun dialog_setup()
-  {
-    local.box;
-    local.lock;
-    local.entry;
-    
-    box.image = Image("box.png");
-    lock.image = Image("lock.png");
-    entry.image = Image("entry.png");
-    
-    box.sprite = Sprite(box.image);
-    box.x = Window.GetWidth()  / 2 - box.image.GetWidth ()/2;
-    box.y = Window.GetHeight() / 2 - box.image.GetHeight()/2;
-    box.z = 10000;
-    box.sprite.SetPosition(box.x, box.y, box.z);
-    
-    lock.sprite = Sprite(lock.image);
-    lock.x = box.x + box.image.GetWidth()/2 - (lock.image.GetWidth() + entry.image.GetWidth()) / 2;
-    lock.y = box.y + box.image.GetHeight()/2 - lock.image.GetHeight()/2;
-    lock.z = box.z + 1;
-    lock.sprite.SetPosition(lock.x, lock.y, lock.z);
-    
-    entry.sprite = Sprite(entry.image);
-    entry.x = lock.x + lock.image.GetWidth();
-    entry.y = box.y + box.image.GetHeight()/2 - entry.image.GetHeight()/2;
-    entry.z = box.z + 1;
-    entry.sprite.SetPosition(entry.x, entry.y, entry.z);
-    
-    global.dialog.box = box;
-    global.dialog.lock = lock;
-    global.dialog.entry = entry;
-    global.dialog.bullet_image = Image("bullet.png");
-    dialog_opacity (1);
-  }
-    
-fun dialog_opacity(opacity)
-  {
-    dialog.box.sprite.SetOpacity (opacity);
-    dialog.lock.sprite.SetOpacity (opacity);
-    dialog.entry.sprite.SetOpacity (opacity);
-    for (index = 0; dialog.bullet[index]; index++)
-      {
-        dialog.bullet[index].sprite.SetOpacity(opacity);
-      }
-  }
-
-fun display_normal_callback ()
-  {
-    global.status = "normal";
-    if (global.dialog)
-      dialog_opacity (0);
-  }
-
-fun display_password_callback (prompt, bullets)
-  {
-    global.status = "password";
-    if (!global.dialog)
-	dialog_setup();
-    else
-	dialog_opacity(1);
-    for (index = 0; dialog.bullet[index] || index < bullets; index++)
-      {
-        if (!dialog.bullet[index])
-          {
-            dialog.bullet[index].sprite = Sprite(dialog.bullet_image);
-            dialog.bullet[index].x = dialog.entry.x + index * dialog.bullet_image.GetWidth();
-            dialog.bullet[index].y = dialog.entry.y + dialog.entry.image.GetHeight() / 2 - dialog.bullet_image.GetHeight() / 2;
-            dialog.bullet[index].z = dialog.entry.z + 1;
-            dialog.bullet[index].sprite.SetPosition(dialog.bullet[index].x, dialog.bullet[index].y, dialog.bullet[index].z);
-          }
-        if (index < bullets)
-          dialog.bullet[index].sprite.SetOpacity(1);
-        else
-          dialog.bullet[index].sprite.SetOpacity(0);
-      }
-  }
-
-Plymouth.SetDisplayNormalFunction(display_normal_callback);
-Plymouth.SetDisplayPasswordFunction(display_password_callback);
-
-fun progress_callback (duration, progress)
-  {
-      
-  }
-
-Plymouth.SetBootProgressFunction(progress_callback);
-
-#----------------------------------------- Quit --------------------------------
-
-fun quit_callback ()
+fun dialog_setup ()
 {
-    
+  local.box;
+  local.lock;
+  local.entry;
+
+  box.image = Image ("box.png");
+  lock.image = Image ("lock.png");
+  entry.image = Image ("entry.png");
+
+  box.sprite = Sprite (box.image);
+  box.x = Window.GetWidth () / 2 - box.image.GetWidth () / 2;
+  box.y = Window.GetHeight () / 2 - box.image.GetHeight () / 2;
+  box.z = 10000;
+  box.sprite.SetPosition (box.x, box.y, box.z);
+
+  lock.sprite = Sprite (lock.image);
+  lock.x = box.x + box.image.GetWidth () / 2 - (lock.image.GetWidth () + entry.image.GetWidth ()) / 2;
+  lock.y = box.y + box.image.GetHeight () / 2 - lock.image.GetHeight () / 2;
+  lock.z = box.z + 1;
+  lock.sprite.SetPosition (lock.x, lock.y, lock.z);
+
+  entry.sprite = Sprite (entry.image);
+  entry.x = lock.x + lock.image.GetWidth ();
+  entry.y = box.y + box.image.GetHeight () / 2 - entry.image.GetHeight () / 2;
+  entry.z = box.z + 1;
+  entry.sprite.SetPosition (entry.x, entry.y, entry.z);
+
+  global.dialog.box = box;
+  global.dialog.lock = lock;
+  global.dialog.entry = entry;
+  global.dialog.bullet_image = Image ("bullet.png");
+  dialog_opacity (1);
 }
 
-Plymouth.SetQuitFunction(quit_callback);
+fun dialog_opacity (opacity)
+{
+  dialog.box.sprite.SetOpacity (opacity);
+  dialog.lock.sprite.SetOpacity (opacity);
+  dialog.entry.sprite.SetOpacity (opacity);
+  for (index = 0; dialog.bullet[index]; index++)
+    {
+      dialog.bullet[index].sprite.SetOpacity (opacity);
+    }
+}
 
+fun display_normal_callback ()
+{
+  global.status = "normal";
+  if (global.dialog)
+    dialog_opacity (0);
+}
 
-#----------------------------------------- Message --------------------------------
+fun display_password_callback (prompt, bullets)
+{
+  global.status = "password";
+  if (!global.dialog)
+    dialog_setup ();
+  else
+    dialog_opacity (1);
+  for (index = 0; dialog.bullet[index] || index < bullets; index++)
+    {
+      if (!dialog.bullet[index])
+        {
+          dialog.bullet[index].sprite = Sprite (dialog.bullet_image);
+          dialog.bullet[index].x = dialog.entry.x + index * dialog.bullet_image.GetWidth ();
+          dialog.bullet[index].y = dialog.entry.y + dialog.entry.image.GetHeight () / 2 - dialog.bullet_image.GetHeight () / 2;
+          dialog.bullet[index].z = dialog.entry.z + 1;
+          dialog.bullet[index].sprite.SetPosition (dialog.bullet[index].x, dialog.bullet[index].y, dialog.bullet[index].z);
+        }
+      if (index < bullets)
+        dialog.bullet[index].sprite.SetOpacity (1);
+      else
+        dialog.bullet[index].sprite.SetOpacity (0);
+    }
+}
 
-message_sprite = Sprite();
-message_sprite.SetPosition(10, 10, 10000);
+Plymouth.SetDisplayNormalFunction (display_normal_callback);
+Plymouth.SetDisplayPasswordFunction (display_password_callback);
+
+# ------------------------------------------- messages
+
+message_sprite = Sprite ();
+message_sprite.SetPosition (10, 10, 10000);
 
 fun message_callback (text)
 {
-  my_image = Image.Text(text, 1, 1, 1);
-  message_sprite.SetImage(my_image);
+  my_image = Image.Text (text, 1, 1, 1);
+  message_sprite.SetImage (my_image);
 }
 
-Plymouth.SetMessageFunction(message_callback);
+Plymouth.SetMessageFunction (message_callback);

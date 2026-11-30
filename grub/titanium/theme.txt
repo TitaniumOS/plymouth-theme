@@ -3,7 +3,7 @@
 # into its image, so the theme uses that one.
 
 title-text: ""
-desktop-color: "#090909"
+desktop-color: "#07080A"
 
 # The terminal shows the loading messages and the entry editor. GRUB's own
 # default is a bordered window over 70% of the screen.
@@ -28,8 +28,8 @@ terminal-border: "0"
 
 	item_font = "GNU Unifont Regular 16"
 	selected_item_font = "GNU Unifont Regular 16"
-	item_color = "#bfbfbf"
-	selected_item_color = "#ffffff"
+	item_color = "#9C9B96"
+	selected_item_color = "#E4E3DE"
 
 	item_height = 16
 	item_padding = 0
