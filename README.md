@@ -1,6 +1,6 @@
-# Cutefish Plymouth Theme
+# Titanium Plymouth Theme
 
-The Cutefish boot splash (Plymouth) and boot menu (GRUB) themes.
+The Titanium boot splash (Plymouth) and boot menu (GRUB) themes.
 
 <img src="screenshots/plymouth.png" alt="Boot splash" width="960">
 
