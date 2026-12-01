@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=Titanium
-Description=The Titanium boot splash: the wordmark and its loading indicator
+Description=The Titanium boot splash: the static metallic logo and its loading indicator
 ModuleName=script
 
 [script]

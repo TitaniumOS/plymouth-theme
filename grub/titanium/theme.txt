@@ -3,7 +3,7 @@
 # into its image, so the theme uses that one.
 
 title-text: ""
-desktop-color: "#07080A"
+desktop-color: "#000000"
 
 # The terminal shows the loading messages and the entry editor. GRUB's own
 # default is a bordered window over 70% of the screen.

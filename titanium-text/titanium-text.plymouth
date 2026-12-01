@@ -5,7 +5,7 @@ ModuleName=text
 
 [text]
 title=Titanium
-black=0x07080A
+black=0x000000
 white=0xE4E3DE
 brown=0x9C9B96
 blue=0x6E6D69

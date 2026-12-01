@@ -1,21 +1,24 @@
 /*
     Titanium boot splash — the Plymouth script theme.
 
-    The design is the Titanium wordmark: an Inter ExtraLight "TITANIUM"
-    with a metallic silver gradient that fades in from a blur while its
-    letter-spacing settles, above an indeterminate loading indicator near
-    the bottom of the screen. The wordmark introduction plays once; the
-    settled wordmark and the continuously sliding indicator remain until
-    the graphical environment takes over.
+    A pure black screen carrying exactly two elements: the metallic
+    Titanium wordmark, the supplied logo asset shown as-is and never
+    animated, and beneath it near the bottom of the screen the
+    indeterminate loading indicator — a thin translucent track with a
+    metallic silver segment sliding across it, left to right, forever.
 
-    The introduction is a pre-rendered frame sequence (wordmark/*.png,
-    30 fps, tightly cropped, transparent); the loading indicator is drawn
-    natively: the track and sweep images move with the original CSS easing
-    (cubic-bezier(.45,0,.2,1)), baked into the table below because the
-    script language has no bezier solver. The overflow the HTML hides with
-    overflow:hidden is reproduced with two background-colored cover
-    sprites. Everything scales from the 1920x1080 design by the display
-    height.
+    The logo is drawn once, centered, at about 22% of the screen width
+    (the 1920x1080 design reference), scaled by the smaller of the two
+    design-normalized display factors so it keeps its proportions and
+    never grows past that fraction of the screen on standard,
+    high-resolution and ultrawide displays alike. The loading indicator
+    is drawn natively: the track and sweep images move with the original
+    design easing (cubic-bezier(.45,0,.2,1)), baked into a lookup table
+    because the script language has no bezier solver, and the overflow
+    the web design hid with overflow:hidden is reproduced with two
+    background-colored cover sprites. The indicator scales from the
+    1920x1080 design by the display height and sits 12% of that height
+    above the bottom edge.
 
     The password dialog of an encrypted boot is kept, with the same
     behaviour as the classic script themes.
@@ -42,22 +45,22 @@
 design_width = 1920;
 design_height = 1080;
 
-word_delay = 0.50;         # the introduction starts
-word_frames = 52;         # at 30 fps
-word_frame_time = 0.03333;
+# The logo: about 22% of the design width. Its asset (logo.png, 845x115)
+# is the supplied wordmark; it is never animated in any way.
+logo_width = 422.0;
 
-bar_delay = 1.80;           # the indicator fades in
-fade_duration = 1.00;
-slide_duration = 1.90;
-
+# The loading indicator: 220x3 at the design resolution, its bottom edge
+# 130 design pixels (12% of the design height) above the bottom of the
+# screen, the 88 design pixel segment sweeping across in 1.9 s.
 bar_width = 220.0;
 bar_height = 3.0;
 bar_bottom = 130.0;
 sweep_width = 88.0;
+slide_duration = 1.90;
 
-background_r = 0.02745;
-background_g = 0.03137;
-background_b = 0.03922;
+background_r = 0.0;
+background_g = 0.0;
+background_b = 0.0;
 
 # ------------------------------------------- helpers (the language has no Math.Min or Math.Max)
 
@@ -70,10 +73,9 @@ fun clamp (value, low, high)
 
 # A baked cubic-bezier easing table with ease_n samples, sampled linearly
 # in time; table[i] is the eased progress at i/(ease_n-1). Interpolation
-# between two samples is linear, which a 65-sample table of these curves
+# between two samples is linear, which a 65-sample table of this curve
 # makes indistinguishable from the exact solution.
 ease_n = 65;
-ease_fade = [0.0000, 0.0075, 0.0174, 0.0301, 0.0456, 0.0640, 0.0854, 0.1097, 0.1369, 0.1666, 0.1984, 0.2320, 0.2669, 0.3024, 0.3381, 0.3736, 0.4085, 0.4425, 0.4754, 0.5071, 0.5375, 0.5665, 0.5941, 0.6204, 0.6453, 0.6690, 0.6914, 0.7125, 0.7326, 0.7516, 0.7695, 0.7864, 0.8024, 0.8175, 0.8317, 0.8452, 0.8578, 0.8697, 0.8809, 0.8915, 0.9014, 0.9106, 0.9193, 0.9275, 0.9351, 0.9421, 0.9487, 0.9548, 0.9605, 0.9657, 0.9704, 0.9748, 0.9788, 0.9824, 0.9856, 0.9884, 0.9910, 0.9932, 0.9950, 0.9966, 0.9978, 0.9988, 0.9995, 0.9999, 1.0000];
 ease_slide = [0.0000, 0.0004, 0.0017, 0.0040, 0.0073, 0.0117, 0.0175, 0.0246, 0.0334, 0.0439, 0.0564, 0.0711, 0.0883, 0.1082, 0.1313, 0.1577, 0.1877, 0.2214, 0.2587, 0.2992, 0.3421, 0.3865, 0.4310, 0.4746, 0.5165, 0.5560, 0.5930, 0.6272, 0.6588, 0.6880, 0.7148, 0.7395, 0.7623, 0.7832, 0.8025, 0.8203, 0.8368, 0.8520, 0.8660, 0.8790, 0.8909, 0.9020, 0.9122, 0.9217, 0.9303, 0.9383, 0.9457, 0.9525, 0.9586, 0.9643, 0.9694, 0.9741, 0.9783, 0.9820, 0.9854, 0.9883, 0.9909, 0.9931, 0.9950, 0.9966, 0.9979, 0.9988, 0.9995, 0.9999, 1.0000];
 
 fun table_lookup (table, t)
@@ -92,34 +94,40 @@ Window.SetBackgroundBottomColor (background_r, background_g, background_b);
 
 screen_width = Window.GetWidth ();
 screen_height = Window.GetHeight ();
-scale = screen_height / design_height;
 
-# ------------------------------------------- the wordmark
+# ------------------------------------------- the logo
 
-word_sprite = Sprite ();
-word_sprite.SetPosition (0, 0, 10);
-word_sprite.SetOpacity (0);
+# The scale is the smaller of the two design-normalized display factors:
+# the logo keeps its size relative to whichever dimension is tighter, so
+# on a 16:9 display of any resolution it is 22% of the width, on an
+# ultrawide it stays proportionate to the height, and on a portrait or
+# 4:3 screen it never grows past the fraction the design intends. This
+# is also the maximum-size constraint: no display geometry can make the
+# logo larger than 22% of the normalized width.
+logo_scale = screen_width / design_width;
+height_scale = screen_height / design_height;
+if (height_scale < logo_scale)
+  logo_scale = height_scale;
 
-word_frame_w = 487;
-word_frame_h = 112;
-word_scaled_w = word_frame_w * scale;
-word_scaled_h = word_frame_h * scale;
-word_x = (screen_width - word_scaled_w) / 2;
-word_y = (screen_height - word_scaled_h) / 2;
+logo_w = logo_width * logo_scale;
+logo_source = Image ("logo.png");
+logo_h = logo_w * logo_source.GetHeight () / logo_source.GetWidth ();
+logo_image = logo_source.Scale (logo_w, logo_h);
 
-word_current = -1;
-word_image_cache = [];
+# Centered on the visible wordmark (the asset carries no padding),
+# shown from the first frame and never moved, scaled or faded.
+logo_x = (screen_width - logo_w) / 2;
+logo_y = (screen_height - logo_h) / 2;
 
-fun word_frame_image (index)
-{
-  cached = word_image_cache[index];
-  if (cached) return cached;
-  image = Image ("wordmark/word-" + index + ".png").Scale (word_scaled_w, word_scaled_h);
-  word_image_cache[index] = image;
-  return image;
-}
+logo_sprite = Sprite (logo_image);
+logo_sprite.SetPosition (logo_x, logo_y, 10);
 
 # ------------------------------------------- the loading indicator
+
+# The indicator is anchored to the bottom edge, so it scales by the
+# display height alone: its size and its 12%-of-height margin hold on
+# every resolution.
+scale = screen_height / design_height;
 
 track_image = Image ("track.png").Scale (bar_width * scale, bar_height * scale);
 sweep_image = Image ("sweep.png").Scale (sweep_width * scale, bar_height * scale);
@@ -140,19 +148,18 @@ cover_left.SetPosition (bar_x - sweep_width * scale - 12 * scale, bar_y - 2 * sc
 cover_right.SetImage (cover_image.Scale (sweep_width * scale + 12 * scale, bar_height * scale + 4 * scale));
 cover_right.SetPosition (bar_x + bar_width * scale, bar_y - 2 * scale, 3);
 
-track_sprite.SetOpacity (0);
-sweep_sprite.SetOpacity (0);
-cover_left.SetOpacity (0);
-cover_right.SetOpacity (0);
-
 # The sweep travels from fully left of the track to fully right of it,
-# exactly the HTML's translateX(-100%) to translateX(250%) of the 40%
+# exactly the original translateX(-100%) to translateX(250%) of the 40%
 # wide segment: its left edge goes from -sweep_width to +bar_width.
 fun sweep_left (slide_t)
 {
   p = table_lookup (ease_slide, slide_t / slide_duration);
   return -sweep_width + p * (bar_width + sweep_width);
 }
+
+# The indicator is fully visible from the first frame, moving from the
+# first frame; there is no introductory delay and no fade.
+sweep_sprite.SetX (bar_x + sweep_left (0) * scale);
 
 # ------------------------------------------- the frame loop
 
@@ -164,35 +171,8 @@ fun refresh ()
   ticks = ticks + 1;
   time = ticks / 50.0;
 
-  # The wordmark: nothing before its delay, the frame sequence through the
-  # introduction, the settled frame for the rest of the boot.
-  if (time >= word_delay)
-    {
-      frame = Math.Int ((time - word_delay) / word_frame_time);
-      if (frame > word_frames - 1) frame = word_frames - 1;
-      if (frame != word_current)
-        {
-          word_current = frame;
-          word_sprite.SetImage (word_frame_image (frame));
-        }
-      word_sprite.SetOpacity (1);
-    }
-
-  # The indicator: fades in after its delay, then slides forever.
-  if (time >= bar_delay)
-    {
-      fade = 1;
-      if (time < bar_delay + fade_duration)
-        fade = table_lookup (ease_fade, (time - bar_delay) / fade_duration);
-      track_sprite.SetOpacity (fade);
-      sweep_sprite.SetOpacity (fade);
-      cover_left.SetOpacity (fade);
-      cover_right.SetOpacity (fade);
-
-      slide_t = time - bar_delay;
-      slide_t = slide_t - Math.Int (slide_t / slide_duration) * slide_duration;
-      sweep_sprite.SetX (bar_x + sweep_left (slide_t) * scale);
-    }
+  slide_t = time - Math.Int (time / slide_duration) * slide_duration;
+  sweep_sprite.SetX (bar_x + sweep_left (slide_t) * scale);
 }
 
 Plymouth.SetRefreshFunction (refresh);
